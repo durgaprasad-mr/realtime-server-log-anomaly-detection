@@ -1,16 +1,11 @@
 # Real-Time Server Log Anomaly Detection
 
-![Python 3.11–3.13](https://img.shields.io/badge/Python-3.11%E2%80%933.13-3776AB?style=flat-square&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-Backend-20252B?style=flat-square&logo=flask&logoColor=white)
-![WebSockets live stream](https://img.shields.io/badge/WebSockets-Live%20stream-007F73?style=flat-square)
-![Isolation Forest anomaly detection](https://img.shields.io/badge/ML-Isolation%20Forest-E76523?style=flat-square)
-![SQLite incident history](https://img.shields.io/badge/SQLite-Incident%20history-0F6B9A?style=flat-square&logo=sqlite&logoColor=white)
-
 **LogPulse** monitors a live log stream, scores unusual windows, and groups related alerts into incidents. The built-in simulator lets you demonstrate the full workflow without a log collector or external service.
 
-[Quick start](#run-logpulse) · [Try the dashboard](#try-the-dashboard) · [Use your own logs](#use-your-own-log-format) · [Evaluation](#evaluate)
-
-<a href="preview.png"><img src="preview.png" alt="LogPulse dashboard with a live timeline and incident list" width="840"></a>
+![Platform macOS](https://img.shields.io/badge/platform-macOS-black?style=flat)
+![Platform Windows](https://img.shields.io/badge/platform-Windows-0078D4?style=flat)
+![Platform Linux](https://img.shields.io/badge/platform-Linux-555555?style=flat)
+![Python 3.11 to 3.13](https://img.shields.io/badge/python-3.11%20to%203.13-0078D4?style=flat)
 
 ## Run LogPulse
 
@@ -42,6 +37,8 @@ If the browser says the connection was refused, check whether the server started
 2. Choose **Database timeout** or **Repeated sequence**, then click **Simulate**.
 3. Open the incident to inspect its log lines and scoring signals. Mark it **Confirmed** or **Dismissed**.
 4. Switch to **All windows** to see normal traffic as well as alerts.
+
+![LogPulse dashboard with a live timeline and incident list](preview.png)
 
 ## Use your own log format
 
