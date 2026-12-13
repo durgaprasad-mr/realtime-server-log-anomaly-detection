@@ -44,7 +44,8 @@ model = Detector(baseline)
 
 @app.before_request
 def local():
-    if request.headers.get("Origin") not in (None, "http://" + request.host):
+    scheme = "https" if request.scheme in ("https", "wss") else "http"
+    if request.headers.get("Origin") not in (None, f"{scheme}://{request.host}"):
         abort(403)
 
 
@@ -136,20 +137,24 @@ def replay():
         )
 
 
+def start_demo():
+    if not state()["rows"]:
+        rng = random.Random(45)
+        for i in range(70):
+            ingest(
+                rng.choice(SERVICES),
+                sample(
+                    rng,
+                    {11: "timeout", 32: "http", 50: "slow", 62: "memory"}.get(
+                        i, "normal"
+                    ),
+                ),
+                time.time() - 2 * (69 - i),
+            )
+    threading.Thread(target=replay, daemon=True).start()
+
+
 if __name__ == "__main__":
     if demo:
-        if not state()["rows"]:
-            rng = random.Random(45)
-            for i in range(70):
-                ingest(
-                    rng.choice(SERVICES),
-                    sample(
-                        rng,
-                        {11: "timeout", 32: "http", 50: "slow", 62: "memory"}.get(
-                            i, "normal"
-                        ),
-                    ),
-                    time.time() - 2 * (69 - i),
-                )
-        threading.Thread(target=replay, daemon=True).start()
+        start_demo()
     app.run(port=5050, threaded=True)

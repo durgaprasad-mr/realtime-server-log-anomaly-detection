@@ -12,7 +12,7 @@ let pending,
   paused = false,
   all = false;
 function connect() {
-  const ws = new WebSocket("ws://" + location.host + "/live");
+  const ws = new WebSocket(new URL("live", location.href));
   ws.onmessage = (e) => {
     pending = JSON.parse(e.data);
     $("status").textContent = "● Connected";
@@ -38,7 +38,7 @@ $("pause").onclick = () => {
 $("inject").onclick = async () => {
   if (paused) $("pause").click();
   $("service").value = "";
-  await post("/simulate/" + $("kind").value);
+  await post("simulate/" + $("kind").value);
 };
 $("service").onchange = draw;
 for (const id of ["all", "alerts"])
@@ -109,7 +109,7 @@ function openRow(r) {
         (el.onclick = async () => {
           await Promise.all(
             (r.ids || [r.id]).map((i) =>
-              post(`/review/${i}/${el.textContent}`),
+              post(`review/${i}/${el.textContent}`),
             ),
           );
           $("drawer").close();
