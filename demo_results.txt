@@ -1,0 +1,6 @@
+Normal training: 350 | Test: 600 | Median full scoring: 3.78 ms
+model       threshold precision recall F1   avg_precision false_windows/hour
+stat            65      1.000 0.736 0.848      0.857       0.00
+forest          98      0.756 0.243 0.368      0.465      33.00
+sequence        65      1.000 0.421 0.593      0.633       0.00
+score           65      1.000 0.736 0.848      0.857       0.00

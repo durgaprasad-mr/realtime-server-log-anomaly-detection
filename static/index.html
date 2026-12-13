@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>LogPulse • Real-Time Server Log Anomaly Detection</title
+  ><link rel="stylesheet" href="/static/style.css" />
+  <body>
+    <header>
+      <nav>
+        <svg width="35" height="35" viewBox="0 0 36 36">
+          <rect width="36" height="36" rx="10" fill="var(--ink)" />
+          <path
+            d="M5 19h7l4-10 5 18 4-12 2 4h4"
+            fill="none"
+            stroke="var(--bg)"
+            stroke-width="2.7"
+          /></svg
+        ><strong>LogPulse</strong><small> / &nbsp; Operations</small
+        ><span class="grow"></span><span id="status">Connecting…</span
+        ><button id="pause">Ⅱ &nbsp; Pause</button>
+      </nav>
+    </header>
+    <main>
+      <div class="row">
+        <div class="grow">
+          <small id="mode">STREAM MONITOR</small>
+          <h1>Service health</h1>
+        </div>
+        <div id="actions" hidden>
+          <select id="kind" aria-label="Scenario">
+            <option value="timeout">Database timeout</option>
+            <option value="http">HTTP 500 burst</option>
+            <option value="memory">Memory pressure</option>
+            <option value="slow">Slow responses</option>
+            <option value="deploy">Service restart</option>
+            <option value="sequence">Repeated sequence</option>
+          </select>
+          <button class="primary" id="inject">＋ Simulate</button>
+        </div>
+      </div>
+      <div id="stats"></div>
+      <section>
+        <div class="row">
+          <h2 class="grow">Anomaly timeline</h2>
+          <small>● &nbsp; Ensemble &nbsp; <b>– – &nbsp; Alert ≥ 65</b></small>
+        </div>
+        <div id="chart"></div>
+        <div class="row" id="times"></div>
+      </section>
+      <section>
+        <div class="row">
+          <button class="tab active" id="alerts">Incidents</button
+          ><button class="tab" id="all">All windows</button
+          ><span class="grow"></span
+          ><select id="service" aria-label="Filter services">
+            <option value="">All services</option>
+            <option>database</option>
+            <option>gateway</option>
+            <option>worker</option>
+          </select>
+        </div>
+        <div id="list"></div>
+      </section>
+      <footer>
+        Real-Time Server Log Anomaly Detection &nbsp; / &nbsp; Latest 90 windows
+        · 10 lines per window
+      </footer>
+    </main>
+    <dialog id="drawer">
+      <form method="dialog"><button style="float: right">Close ×</button></form>
+      <div id="detail"></div>
+    </dialog>
+    <script src="/static/ui.js"></script>
+  </body>
+</html>

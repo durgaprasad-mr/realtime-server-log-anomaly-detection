@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite-*
+corpus.json
+corpus.tmp
+.env
