@@ -2,23 +2,44 @@ import time, random, threading, sqlite3, json, argparse
 from pathlib import Path
 from flask import Flask, request, abort
 from flask_sock import Sock
-from detector import Detector, redact, sample, SERVICES, FAULTS
+from detector import Detector, redact, sample, valid_window, SERVICES, FAULTS
 
 app = Flask(__name__)
 app.config.update(MAX_CONTENT_LENGTH=65536, TRUSTED_HOSTS=["localhost", "127.0.0.1"])
 sock = Sock(app)
 lock = threading.RLock()
 demo = True
+baseline = None
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--manual", action="store_true")
-    demo = not cli.parse_args().manual
+    cli.add_argument("--baseline", type=Path, help="JSONL file of known-normal log windows")
+    args = cli.parse_args()
+    demo = not args.manual
+    if args.baseline:
+        if demo:
+            cli.error("--baseline requires --manual")
+        try:
+            with args.baseline.open(encoding="utf-8") as source:
+                baseline = []
+                for number, line in enumerate(source, 1):
+                    if not line.strip():
+                        continue
+                    window = json.loads(line)
+                    logs = window.get("lines") if isinstance(window, dict) else None
+                    if not valid_window(logs) or window.get("label", 0) != 0:
+                        raise ValueError(f"line {number} must contain 10 normal log lines")
+                    baseline.append(logs)
+        except (OSError, ValueError) as exc:
+            cli.error(f"invalid baseline: {exc}")
+        if len(baseline) < 20:
+            cli.error("provide at least 20 normal windows")
 store = "windows.sqlite" if demo else "manual.sqlite"
 db = sqlite3.connect(Path(__file__).with_name(store), check_same_thread=False)
 db.execute(
     "create table if not exists history(id integer primary key, data text, review text)"
 )
-model = Detector()
+model = Detector(baseline)
 
 
 @app.before_request
@@ -78,11 +99,7 @@ def receive():
     if not isinstance(d, dict) or d.get("service") not in SERVICES:
         abort(400)
     lines = d.get("lines")
-    if (
-        not isinstance(lines, list)
-        or len(lines) != 10
-        or not all(isinstance(s, str) and s.strip() for s in lines)
-    ):
+    if not valid_window(lines):
         abort(400)
     return ingest(d["service"], lines)
 

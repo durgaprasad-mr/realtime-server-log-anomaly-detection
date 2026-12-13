@@ -20,6 +20,20 @@ NORMAL = [
     "INFO queue polled",
     "INFO job finished",
 ]
+ERROR_PATTERN = re.compile(
+    r"\b(?:error|fatal|exception|timeout|fail(?:ed)?)\b"
+    r"|\b(?:http\s+|status(?:_code)?\s*[:=]\s*)5\d\d\b",
+    re.IGNORECASE,
+)
+WARNING_PATTERN = re.compile(r"\bwarn(?:ing)?\b", re.IGNORECASE)
+
+
+def valid_window(lines):
+    return (
+        isinstance(lines, list)
+        and len(lines) == 10
+        and all(isinstance(line, str) and line.strip() for line in lines)
+    )
 
 
 def sample(rng, kind="normal"):
@@ -54,13 +68,20 @@ class Detector:
     def __init__(self, training=None):
         rng = random.Random(54)
         training = training or [sample(rng) for _ in range(350)]
-        self.parser = TemplateMiner(config=TemplateMinerConfig())
+        config = TemplateMinerConfig()
+        config.drain_sim_th = 0.8
+        self.parser = TemplateMiner(config=config)
         for lines in training:
             for line in lines:
                 self.parser.add_log_message(self.normalize(line))
         self.transitions = Counter(
             pair for lines in training for pair in pairwise(self.templates(lines))
         )
+        repetitions = [
+            max(Counter(pairwise(self.templates(lines))).values(), default=0)
+            for lines in training
+        ]
+        self.sequence_limit = int(np.quantile(repetitions, 0.995, method="higher"))
         x = np.array([self.features(lines)[0] for lines in training])
         self.mean = x.mean(axis=0)
         self.std = x.std(axis=0).clip(0.1)
@@ -84,17 +105,12 @@ class Detector:
         names = self.templates(lines)
         counts = Counter(names)
         text = " ".join(lines)
-        errors = sum(
-            bool(
-                re.search(
-                    r"(?i)\b(error|fatal|exception|timeout|fail(?:ed)?|5\d\d)\b", line
-                )
-            )
-            for line in lines
-        )
+        errors = sum(bool(ERROR_PATTERN.search(line)) for line in lines)
+        warnings = sum(bool(WARNING_PATTERN.search(line)) for line in lines)
         ms = [int(x) for x in re.findall(r"\b(\d{1,8})ms\b", text)]
         return [
             errors,
+            warnings,
             counts.most_common(1)[0][1],
             len(counts),
             sum(ms) / max(len(ms), 1),
@@ -108,23 +124,33 @@ class Detector:
         stat = min(100, round(float(max(z)) * 15))
         raw = -self.model.score_samples([x])[0]
         forest = round(100 * self.reference.searchsorted(raw) / len(self.reference))
-        pairs = list(pairwise(names))
-        seq = round(
-            100 * sum(self.transitions[p] < 3 for p in pairs) / max(len(pairs), 1)
+        pairs = Counter(pairwise(names))
+        rare = round(
+            100 * sum(n for pair, n in pairs.items() if self.transitions[pair] < 3)
+            / max(len(names) - 1, 1)
         )
+        repeated = max(pairs.values(), default=0)
+        excess = max(0, repeated - self.sequence_limit)
+        repetition_score = min(100, 55 + 20 * excess) if excess else 0
+        seq = max(rare, repetition_score)
         score = round(0.55 * stat + 0.25 * forest + 0.2 * seq)
         reason = [
             "Error count",
+            "Warning count",
             "Template repetition",
             "Template diversity",
             "Mean latency (ms)",
             "Line count",
         ][i]
+        reason = f"{reason}: {x[i]:.1f} vs baseline {self.mean[i]:.1f}"
+        if repetition_score:
+            score = max(score, repetition_score)
+            reason = f"Repeated transition: {repeated} occurrences vs baseline limit {self.sequence_limit}"
         return dict(
             stat=stat,
             forest=forest,
             sequence=seq,
             score=score,
-            reason=f"{reason}: {x[i]:.1f} vs baseline {self.mean[i]:.1f} · {seq}% rare transitions",
+            reason=f"{reason} · {rare}% rare transitions",
             template=Counter(names).most_common(1)[0][0],
         )
