@@ -8,7 +8,17 @@ from detector import Detector, sample
 def experiment():
     if len(sys.argv) > 1:
         with open(sys.argv[1], encoding="utf8") as f:
-            rows = [json.loads(line) for line in f]
+            rows = [json.loads(line) for line in f if line.strip()]
+        for number, row in enumerate(rows, 1):
+            if (
+                not isinstance(row, dict)
+                or row.get("label") not in (0, 1)
+                or not isinstance(row.get("lines"), list)
+                or len(row["lines"]) != 10
+            ):
+                raise ValueError(
+                    f"line {number}: each row needs label 0/1 and exactly 10 log lines"
+                )
         split = int(0.7 * len(rows))
         training = [r["lines"] for r in rows[:split] if not r["label"]]
         test = rows[split:]

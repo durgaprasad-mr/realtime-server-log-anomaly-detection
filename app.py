@@ -1,11 +1,18 @@
-import time, random, threading, sqlite3, json, argparse
+import os, time, random, threading, sqlite3, json, argparse
 from pathlib import Path
 from flask import Flask, request, abort
 from flask_sock import Sock
 from detector import Detector, redact, sample, valid_window, SERVICES, FAULTS
 
 app = Flask(__name__)
-app.config.update(MAX_CONTENT_LENGTH=65536, TRUSTED_HOSTS=["localhost", "127.0.0.1"])
+app.config.update(MAX_CONTENT_LENGTH=65536)
+_allowed = os.getenv("ALLOWED_HOSTS", "").strip()
+if _allowed:
+    app.config["TRUSTED_HOSTS"] = [h.strip() for h in _allowed.split(",") if h.strip()]
+elif os.getenv("HOST", "127.0.0.1") in ("127.0.0.1", "localhost"):
+    # Local-only by default: reject unexpected Host headers. When binding to
+    # 0.0.0.0 (Docker/hosting) set ALLOWED_HOSTS to your domain(s).
+    app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1"]
 sock = Sock(app)
 lock = threading.RLock()
 demo = True
@@ -52,6 +59,13 @@ def local():
 @app.get("/")
 def home():
     return app.send_static_file("index.html")
+
+
+@app.get("/health")
+def health():
+    with lock:
+        count = db.execute("select count(*) from history").fetchone()[0]
+    return dict(status="ok", demo=demo, windows=count, services=SERVICES)
 
 
 def ingest(service, lines, at=None):
@@ -110,7 +124,9 @@ def review(i, status):
     if not request.is_json or status not in ["Confirmed", "Dismissed", "Open"]:
         abort(400)
     with lock, db:
-        db.execute("update history set review=? where id=?", (status, i))
+        cur = db.execute("update history set review=? where id=?", (status, i))
+        if cur.rowcount == 0:
+            abort(404)
     return {"ok": True}
 
 
@@ -157,4 +173,8 @@ def start_demo():
 if __name__ == "__main__":
     if demo:
         start_demo()
-    app.run(port=5050, threaded=True)
+    app.run(
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "5050")),
+        threaded=True,
+    )
