@@ -12,7 +12,7 @@ LogPulse takes log lines in small windows (10 lines at a time), learns what "nor
 
 ![LogPulse realtime dashboard: live anomaly timeline and open incidents](realtime-dashboard.png)
 
-![LogPulse incident detail: score 100 window with the exact log lines and why it was flagged](realtime-incident-detail.png)
+![LogPulse incident detail: score 95 window with the exact log lines and why it was flagged](realtime-incident-detail.png)
 
 
 ## Why LogPulse
