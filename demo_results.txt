@@ -1,6 +1,28 @@
-Normal training: 350 | Test: 600 | Median full scoring: 4.04 ms
-model       threshold precision recall F1   avg_precision false_windows/hour
-stat            65      1.000 0.736 0.848      1.000       0.00
-forest          98      0.918 0.636 0.751      0.887      24.00
-sequence        65      1.000 0.686 0.814      0.836       0.00
-score           65      1.000 1.000 1.000      1.000       0.00
+Normal training windows: 350
+
+Original synthetic split (blatant faults): 600 windows, calibrated threshold 62
+precision=0.933 recall=1.000 F1=0.966 ROC-AUC=0.999 PR-AUC=0.996 false_windows=10/460 median_ms=3.88 p95_ms=6.69
+  deploy           0/32 alerted
+  http             24/24 alerted
+  memory           28/28 alerted
+  normal           10/428 alerted
+  sequence         37/37 alerted
+  slow             30/30 alerted
+  timeout          21/21 alerted
+
+Hard split (normal noise vs subtle faults): 800 windows, calibrated threshold 62
+precision=0.920 recall=1.000 F1=0.958 ROC-AUC=0.981 PR-AUC=0.973 false_windows=35/400 median_ms=3.93 p95_ms=5.69
+  cache_heavy      20/68 alerted
+  collapse         49/49 alerted
+  deploy           1/71 alerted
+  latency_spike    59/59 alerted
+  mild_latency     5/66 alerted
+  novel_template   41/41 alerted
+  one_error        4/69 alerted
+  one_warn         4/61 alerted
+  plain            1/65 alerted
+  sequence         52/52 alerted
+  sustained_slow   37/37 alerted
+  three_errors     50/50 alerted
+  two_errors       62/62 alerted
+  warn_burst       50/50 alerted

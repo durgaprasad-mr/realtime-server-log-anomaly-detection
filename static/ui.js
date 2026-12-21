@@ -52,7 +52,7 @@ function draw() {
     ),
     last = data[0],
     inc = [];
-  for (const r of data.filter((x) => x.score >= 65)) {
+  for (const r of data.filter((x) => x.score >= (x.threshold ?? 65))) {
     let group = inc.find(
       (g) =>
         g.service === r.service &&
@@ -92,7 +92,7 @@ function draw() {
     display
       .map(
         (r) =>
-          `<button class="entry"><small>${clock(r)}</small><span class="${r.score >= 65 ? "hot" : ""}">${r.score >= 85 ? "High" : r.score >= 65 ? "Alert" : "Normal"} · ${r.score}</span><span>${r.service}</span><code>${esc(r.template)} ${r.ids?.length > 1 ? " ×" + r.ids.length : ""}</code><small>${r.score >= 65 ? r.review : ""}</small><span>›</span></button>`,
+          `<button class="entry"><small>${clock(r)}</small><span class="${r.score >= (r.threshold ?? 65) ? "hot" : ""}">${r.score >= (r.threshold ?? 65) + 20 ? "High" : r.score >= (r.threshold ?? 65) ? "Alert" : "Normal"} · ${r.score}</span><span>${r.service}</span><code>${esc(r.template)} ${r.ids?.length > 1 ? " ×" + r.ids.length : ""}</code><small>${r.score >= (r.threshold ?? 65) ? r.review : ""}</small><span>›</span></button>`,
       )
       .join("") || "<p>No matching windows.</p>";
   Array.from($("list").children).forEach((el, i) => {
@@ -101,7 +101,7 @@ function draw() {
 }
 function openRow(r) {
   $("detail").innerHTML =
-    `<small>${clock(r)} / ${r.service}</small><h2>Window #${r.id} · Score ${r.score}</h2><p>${r.reason}</p><small>Statistical ${r.stat} · Isolation Forest ${r.forest} · Sequence ${r.sequence}</small><pre>${esc(r.lines.join("\n"))}</pre>${r.score >= 65 ? ["Confirmed", "Dismissed", "Open"].map((s) => `<button ${s === r.review ? "disabled" : ""}>${s}</button>`).join(" ") : ""}`;
+    `<small>${clock(r)} / ${r.service}</small><h2>Window #${r.id} · Score ${r.score}</h2><p>${r.reason}</p><small>Statistical ${r.stat} · Isolation Forest ${r.forest} · Sequence ${r.sequence}</small><pre>${esc(r.lines.join("\n"))}</pre>${r.score >= (r.threshold ?? 65) ? ["Confirmed", "Dismissed", "Open"].map((s) => `<button ${s === r.review ? "disabled" : ""}>${s}</button>`).join(" ") : ""}`;
   $("detail")
     .querySelectorAll("button")
     .forEach(

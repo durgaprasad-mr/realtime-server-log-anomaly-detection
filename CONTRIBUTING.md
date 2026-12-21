@@ -17,7 +17,7 @@ Open http://127.0.0.1:5050/ and try the **Simulate** scenarios.
 ## Before opening a pull request
 
 1. Run the tests: `.venv/bin/python -m pytest tests -q`
-2. Run the benchmark: `.venv/bin/python evaluate.py` — the ensemble score should stay at F1 1.000 on the synthetic benchmark, or explain the change.
+2. Run the benchmark: `.venv/bin/python evaluate.py` — the hard-split F1 should not regress (0.958 at last measurement), or explain the change.
 3. Keep changes focused: one fix or feature per pull request.
 4. Never commit real logs, credentials, `*.sqlite` files, or `.env` files.
 

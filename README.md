@@ -8,7 +8,7 @@
 
 **Your server logs already know something is wrong. LogPulse watches them live and tells you when a window of logs looks abnormal — before users start complaining.**
 
-LogPulse takes log lines in small windows (10 lines at a time), learns what "normal" looks like for your services, and gives every new window an anomaly score from 0 to 100. Windows scoring **65 or more** become incidents on a live dashboard, grouped by service and pattern, with the exact log lines and the reason they were flagged. You can mark each incident **Confirmed** or **Dismissed**.
+LogPulse takes log lines in small windows (10 lines at a time), learns what "normal" looks like for your services, and gives every new window an anomaly score from 0 to 100. Windows scoring at or above the **calibrated alert threshold** (62 with the bundled baseline; read it from `GET /health`) become incidents on a live dashboard, grouped by service and pattern, with the exact log lines and the reason they were flagged. You can mark each incident **Confirmed** or **Dismissed**.
 
 ![LogPulse realtime dashboard: live anomaly timeline and open incidents](realtime-dashboard.png)
 
@@ -95,6 +95,7 @@ Response (abridged):
 ```json
 {
   "score": 100,
+  "threshold": 62,
   "stat": 100,
   "forest": 100,
   "sequence": 100,
@@ -139,11 +140,11 @@ flowchart LR
 
 1. **Redaction** — tokens, passwords, emails, IPs and query strings are stripped before anything is stored or scored.
 2. **Template mining (Drain3)** — `ERROR database connection timeout duration=850ms` becomes the template `ERROR database connection timeout duration=<n>ms`, so the same event with different numbers counts as one pattern.
-3. **Three scoring signals:**
-   - *Statistical* — how far error count, warning count, template repetition/diversity and mean latency sit from the baseline mean.
-   - *Isolation Forest* — how isolated this window's feature vector is compared with normal training windows.
-   - *Sequence* — how many adjacent template pairs are rare in the baseline, and whether one transition repeats far more than normal (a retry storm or stuck loop).
-4. **Ensemble** — `score = 0.55·statistical + 0.25·forest + 0.20·sequence`, with a repeated-sequence override. Scores of 65+ are alerts; 85+ are shown as High.
+3. **Three scoring signals** over 8 features (error/warning counts, template repetition/diversity, log mean and log p95 latency, unseen templates, longest run of one template):
+   - *Statistical* — robust median/MAD deviation from baseline, with per-feature scale floors so a zero-error baseline does not make one error line infinitely anomalous. p95 latency catches a few very slow lines that the mean would hide.
+   - *Isolation Forest* — how isolated this window's feature vector is compared with normal training windows, percentile-ranked against training scores.
+   - *Sequence* — smoothed transition surprise (`-log P(next template | current template)`) percentile-ranked against training windows and scaled by the share of rare transitions, plus a repeated-transition override for retry storms and stuck loops.
+4. **Ensemble** — a weighted mean blended with the strongest single signal (so two quiet signals cannot veto one screaming one, e.g. a latency collapse with a normal template sequence), plus a transparent error-burst bonus: 2+ error lines in a window add 10 points. The alert threshold is calibrated from training scores (95th percentile + margin, clamped to 55–70) and reported with every scored window; the dashboard reads it from the data instead of hard-coding a number.
 5. **Dashboard** — Flask streams the latest 90 windows over a WebSocket; related alerts (same service + template within a minute) are grouped into one incident you can confirm or dismiss.
 
 ## Evaluate
@@ -152,26 +153,28 @@ flowchart LR
 .venv/bin/python evaluate.py
 ```
 
-Synthetic benchmark (350 normal training windows, 600 test windows, alert threshold 65):
+Two synthetic splits (350 normal training windows, calibrated threshold 62), measured locally:
 
-| model | precision | recall | F1 | false windows/hour |
-| --- | ---: | ---: | ---: | ---: |
-| Statistical | 1.000 | 0.736 | 0.848 | 0.00 |
-| Isolation Forest | 0.918 | 0.636 | 0.751 | 24.00 |
-| Sequence | 1.000 | 0.686 | 0.814 | 0.00 |
-| **Ensemble score** | **1.000** | **1.000** | **1.000** | **0.00** |
+| split | precision | recall | F1 | ROC-AUC | PR-AUC | false windows | median scoring |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original (blatant simulator faults, 600 windows) | 0.933 | 1.000 | 0.966 | 0.999 | 0.996 | 10/460 normal | ~3.9 ms |
+| Hard (normal noise vs subtle faults, 800 windows) | 0.920 | 1.000 | 0.958 | 0.981 | 0.973 | 35/400 normal | ~3.9 ms |
 
-Median scoring time is about 3 ms per window. Full output is in [demo_results.txt](demo_results.txt).
+The hard split is the one to quote: normal windows include deploys, a single error or warning line, mild latency drift and cache-heavy traffic; faults are subtle (2–3 error lines, a novel template, a p95 latency spike, a repeated sequence, a diversity collapse). Per-kind alert rates are printed by the script and saved in [demo_results.txt](demo_results.txt) — cache-heavy normal traffic is the biggest false-alert source (20/68), which is the honest weak spot. An earlier version of the detector scored F1 0.734 with 241/400 false alerts on a similar hard split; robust scaling, percentile-excess signal transforms and the calibrated threshold are what fixed that.
 
-To evaluate your own chronological JSONL windows, run `evaluate.py data.jsonl`. Label each window `0` for normal or `1` for anomalous, with exactly 10 log lines per window. The script trains on normal windows in the first 70% and tests on the rest. Use two-second windows for the reported false-alerts-per-hour conversion.
+To evaluate your own chronological JSONL windows, run `evaluate.py data.jsonl`. Label each window `0` for normal or `1` for anomalous, with exactly 10 log lines per window. The script trains on normal windows in the first 70% and tests on the rest.
 
-**Honest limitation:** the bundled metrics describe synthetic windows generated by the same simulator family the detector was tuned on. They prove the pipeline works end to end, not production accuracy. Real accuracy requires independently labeled logs from your own system, and the baseline must match your log format.
+## Limitations
+
+- The bundled metrics describe synthetic windows from the same simulator family the detector was tuned on. They prove the pipeline works and behaves sensibly under normal noise — not production accuracy. Real accuracy requires independently labelled logs from your own system, and the baseline must match your log format and traffic mix; retrain when either drifts (a deploy that changes log lines will look like a novel-template anomaly until it is in the baseline).
+- Windows are fixed at 10 lines with no time component: a slow-burn fault spread thinly across many windows, or a fault in a service that logs rarely, can stay under the threshold.
+- Redaction is best-effort pattern matching (tokens, JWTs, cloud keys, URL credentials, emails, IPs, query strings). It is not a guarantee — treat stored logs as sensitive, and do not expose the unauthenticated local app to the public internet.
 
 ## Tests
 
 ```bash
 .venv/bin/python -m pip install pytest
-.venv/bin/python -m pytest tests -q
+.venv/bin/python -m pytest tests -q   # 13 tests
 ```
 
 ## Contributing

@@ -26,3 +26,12 @@ def test_ingest_validation():
 def test_review_missing_window_is_404():
     r = client().post("/review/999999999/Confirmed", json={})
     assert r.status_code == 404
+
+
+def test_health_reports_calibrated_threshold_and_json_errors():
+    c = client()
+    health = c.get("/health").json
+    assert 55 <= health["alert_threshold"] <= 70
+    bad = c.post("/ingest", json={"service": "gateway", "lines": ["x"] * 9})
+    assert bad.status_code == 400
+    assert "10" in bad.json["error"]

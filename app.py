@@ -1,6 +1,6 @@
 import os, time, random, threading, sqlite3, json, argparse
 from pathlib import Path
-from flask import Flask, request, abort
+from flask import Flask, jsonify, request, abort
 from flask_sock import Sock
 from detector import Detector, redact, sample, valid_window, SERVICES, FAULTS
 
@@ -65,7 +65,10 @@ def home():
 def health():
     with lock:
         count = db.execute("select count(*) from history").fetchone()[0]
-    return dict(status="ok", demo=demo, windows=count, services=SERVICES)
+    return dict(
+        status="ok", demo=demo, windows=count, services=SERVICES,
+        alert_threshold=model.alert_threshold,
+    )
 
 
 def ingest(service, lines, at=None):
@@ -108,14 +111,22 @@ def stream(ws):
         time.sleep(0.45)
 
 
+@app.errorhandler(400)
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(413)
+def json_error(error):
+    return jsonify(error=error.description or error.name), error.code
+
+
 @app.post("/ingest")
 def receive():
-    d = request.json
+    d = request.get_json(silent=True)
     if not isinstance(d, dict) or d.get("service") not in SERVICES:
-        abort(400)
+        abort(400, description=f"service must be one of {SERVICES}")
     lines = d.get("lines")
     if not valid_window(lines):
-        abort(400)
+        abort(400, description="lines must be exactly 10 non-empty strings (max 2000 chars each)")
     return ingest(d["service"], lines)
 
 
