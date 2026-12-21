@@ -1,16 +1,19 @@
 # LogPulse — Real-Time Server Log Anomaly Detection
 
-**Your server logs already know something is wrong. LogPulse watches them live and tells you when a window of logs looks abnormal — before users start complaining.**
-
-LogPulse takes log lines in small windows (10 lines at a time), learns what "normal" looks like for your services, and gives every new window an anomaly score from 0 to 100. Windows scoring **65 or more** become incidents on a live dashboard, grouped by service and pattern, with the exact log lines and the reason they were flagged. You can mark each incident **Confirmed** or **Dismissed**.
-
-![LogPulse dashboard with a live timeline and incident list](preview.png)
-
 ![Drain3 templates](https://img.shields.io/badge/Drain3-templates-black?style=flat)
 ![Isolation Forest detection](https://img.shields.io/badge/Isolation%20Forest-detection-b45309?style=flat)
 ![WebSockets live dashboard](https://img.shields.io/badge/WebSockets-live%20dashboard-2f6f5e?style=flat)
 ![Python 3.11-3.13](https://img.shields.io/badge/python-3.11--3.13-0078D4?style=flat)
 ![License MIT](https://img.shields.io/badge/license-MIT-green?style=flat)
+
+**Your server logs already know something is wrong. LogPulse watches them live and tells you when a window of logs looks abnormal — before users start complaining.**
+
+LogPulse takes log lines in small windows (10 lines at a time), learns what "normal" looks like for your services, and gives every new window an anomaly score from 0 to 100. Windows scoring **65 or more** become incidents on a live dashboard, grouped by service and pattern, with the exact log lines and the reason they were flagged. You can mark each incident **Confirmed** or **Dismissed**.
+
+![LogPulse realtime dashboard: live anomaly timeline and open incidents](realtime-dashboard.png)
+
+![LogPulse incident detail: score 100 window with the exact log lines and why it was flagged](realtime-incident-detail.png)
+
 
 ## Why LogPulse
 
