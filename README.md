@@ -6,10 +6,10 @@ LogPulse takes log lines in small windows (10 lines at a time), learns what "nor
 
 ![LogPulse dashboard with a live timeline and incident list](preview.png)
 
-![Platform macOS](https://img.shields.io/badge/platform-macOS-black?style=flat)
-![Platform Windows](https://img.shields.io/badge/platform-Windows-0078D4?style=flat)
-![Platform Linux](https://img.shields.io/badge/platform-Linux-555555?style=flat)
-![Python 3.11 to 3.13](https://img.shields.io/badge/python-3.11%20to%203.13-0078D4?style=flat)
+![Drain3 templates](https://img.shields.io/badge/Drain3-templates-black?style=flat)
+![Isolation Forest detection](https://img.shields.io/badge/Isolation%20Forest-detection-b45309?style=flat)
+![WebSockets live dashboard](https://img.shields.io/badge/WebSockets-live%20dashboard-2f6f5e?style=flat)
+![Python 3.11-3.13](https://img.shields.io/badge/python-3.11--3.13-0078D4?style=flat)
 ![License MIT](https://img.shields.io/badge/license-MIT-green?style=flat)
 
 ## Why LogPulse
