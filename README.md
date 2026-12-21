@@ -120,6 +120,8 @@ Demo and manual history are stored separately in `windows.sqlite` and `manual.sq
 
 ## How it works
 
+![How LogPulse works: ingest, window, score, incident, review](how-it-works.gif)
+
 ```mermaid
 flowchart LR
     A[Log windows<br/>10 lines each] --> B[Redaction<br/>secrets, emails, IPs]
