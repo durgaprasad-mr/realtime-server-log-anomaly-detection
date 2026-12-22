@@ -142,6 +142,18 @@ The hard split is the one to quote: normal windows include deploys, a single err
 
 To evaluate your own chronological JSONL windows, run `evaluate.py data.jsonl`: label each window `0` for normal or `1` for anomalous, exactly 10 log lines per window. The script trains on normal windows in the first 70% and tests on the rest.
 
+## Why I built this
+
+LogPulse is our team college project.
+
+The hardest part was false alerts. An earlier version scored F1 0.734 on the hard evaluation
+split and flagged 241 of 400 normal windows — a detector that cries wolf gets ignored. Robust
+median/MAD scaling, percentile-excess signal transforms, and a threshold calibrated from
+training scores brought that to F1 0.958 with 35/400 false windows. The tradeoff I accepted:
+windows are fixed at 10 lines with no time component, so a slow-burn fault spread across many
+windows can stay under the threshold. Cache-heavy normal traffic is still the biggest
+false-alert source (20/68) — that's the next thing to fix.
+
 ## Known limits
 
 - The bundled metrics describe synthetic windows from the same simulator family the detector was tuned on. They show the pipeline works and behaves sensibly under normal noise, not production accuracy. Real accuracy needs independently labelled logs from your own system, and the baseline must match your log format and traffic mix — retrain when either drifts, because a deploy that changes log lines looks like a novel-template anomaly until it is in the baseline.
